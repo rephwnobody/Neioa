@@ -24,13 +24,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform
+      - name: Prepare Android SDK (preinstalled on the runner)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "SDK=$SDK"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n1)"; fi
+          echo "sdkmanager=$SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          if [ ! -d "$SDK/platforms/android-35" ]; then "$SDKM" "platforms;android-35"; fi
+          ls "$SDK/platforms"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
